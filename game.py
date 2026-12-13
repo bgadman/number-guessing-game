@@ -4,7 +4,6 @@ import random
 import intro
 import json
 from pathlib import Path
-BASE_DIR = Path(__file__).resolve().parent
 
 pygame.init()
 
@@ -118,8 +117,7 @@ box = pygame.Rect(300, 250, 200, 60)
 user_input = ''
 
 # Initialize game variables
-secret_number = random.randint(1, max_number)
-print(secret_number)
+secret_number = 0
 max_attempts = 5
 attempts = 0
 feedback = ''
@@ -139,6 +137,13 @@ def save_data():
 
     with open(SAVE_FILE, 'w') as file:
         json.dump(data, file, indent=4)
+
+# Create reset stats function
+def reset_stats():
+    for key in stats:
+        stats[key] = 0
+
+    save_data()
 
 # Create load function
 def load_data():
@@ -249,11 +254,13 @@ main_menu = pygame.Rect(300, 520, 200, 50)
 # Create mute music button
 music_button = pygame.Rect(20, 540, 140, 40)
 
+# Create reset stats button
+reset_stats_button = pygame.Rect(300, 440, 200, 50)
+
 # Create function to restart game
 def restart_game():
     global secret_number, attempts, feedback, game_over, won, feedback_color, user_input
     secret_number = random.randint(1, max_number)
-    print(secret_number)
     attempts = 0
     feedback = ''
     game_over = False
@@ -265,11 +272,15 @@ def restart_game():
 # Create return to menu function
 def return_to_menu():
     global game_state
+
     if difficulty in streaks and not game_over and attempts > 0:
         streaks[difficulty]['win_streak'] = 0
-    pygame.mixer.music.load('assets/music.mp3')
-    pygame.mixer.music.set_volume(0 if music_muted else 0.3)
-    pygame.mixer.music.play(-1)
+
+    if difficulty == 'impossible':
+        pygame.mixer.music.load('assets/music.mp3')
+        pygame.mixer.music.set_volume(0 if music_muted else 0.3)
+        pygame.mixer.music.play(-1)
+
     game_state = 'menu'
 
 # Create heart spacing
@@ -531,6 +542,19 @@ while running:
             screen.blit(name_text, name_text.get_rect(midleft=(175, stats_box.centery)))
             screen.blit(value_text, value_text.get_rect(midright=(625, stats_box.centery)))
 
+            # Create reset statistics button
+            reset_color = (248, 113, 113)
+
+            if reset_stats_button.collidepoint(mouse_position):
+                reset_color = (252, 165, 165)
+
+            pygame.draw.rect(screen, reset_color, reset_stats_button,
+                             border_radius=10)
+
+            reset_text = font2.render('Reset Statistics', True, (22, 40, 56))
+            reset_rect = reset_text.get_rect(center=reset_stats_button.center)
+            screen.blit(reset_text, reset_rect)
+
         back_color = (100, 116, 139)
 
         if main_menu.collidepoint(mouse_position):
@@ -561,6 +585,7 @@ while running:
 
         # Create divider
         pygame.draw.line(screen, (212, 175, 55), (250, 280), (550, 280), 1)
+
 
         # Create back button
         back_color = (100, 116, 139)
@@ -743,6 +768,9 @@ while running:
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if main_menu.collidepoint(event.pos):
                     game_state = 'hidden'
+
+                elif game_state == 'statistics' and reset_stats_button.collidepoint(event.pos):
+                    reset_stats()
 
 save_data()
 pygame.quit()
