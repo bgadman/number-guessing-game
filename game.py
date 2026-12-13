@@ -21,6 +21,7 @@ pygame.mixer.init()
 pygame.mixer.music.load('assets/music.mp3')
 pygame.mixer.music.set_volume(0.3)
 pygame.mixer.music.play(-1)
+music_muted = False
 
 # Add sound effects
 buzzer = pygame.mixer.Sound('assets/buzzer.wav')
@@ -52,8 +53,18 @@ easy = pygame.Rect(250, 200, 300, 70)
 medium = pygame.Rect(250, 290, 300, 70)
 hard = pygame.Rect(250, 380, 300, 70)
 extreme = pygame.Rect(250, 470, 300, 70)
+
+# Create hidden menu
 extreme_unlocked = False
 show_unlock_popup = False
+secret_menu_unlocked = False
+
+secret_menu = pygame.Rect(580, 470, 180, 70)
+
+# Create hidden menu buttons
+impossible_mode = pygame.Rect(250, 190, 300, 70)
+statistics = pygame.Rect(250, 280, 300, 70)
+credits = pygame.Rect(250, 370, 300, 70)
 
 # Create achievement popup
 popup = pygame.Rect(0, 0, 500, 300)
@@ -84,6 +95,14 @@ streaks = {
 }
 difficulty = None
 
+# Intialize statistics variables
+stats = {
+    'games_played': 0,
+    'games_won': 0,
+    'games_lost': 0,
+    'total_guesses': 0
+}
+
 # Create guess box
 box = pygame.Rect(300, 250, 200, 60)
 
@@ -102,12 +121,12 @@ feedback_color = (0, 0, 0)
 
 # Create function to submit guess
 def submit_guess():
-    global user_input, feedback, attempts, feedback_color, game_over, won, difficulty, streaks, extreme_unlocked, show_unlock_popup
+    global user_input, feedback, attempts, feedback_color, game_over, won, difficulty, streaks, extreme_unlocked, show_unlock_popup, secret_menu_unlocked
     if len(user_input) != 0 and not game_over:
         guess = int(user_input)
 
         if guess < 1 or guess > max_number:
-            feedback = f'Oops out of bounds! Please enter a number between 1 and {max_number}.'
+            feedback = f'Oops out of bounds! Please enter a number between 1 and {max_number:,}.'
             feedback_color = (248, 113, 113)
             buzzer.play()
 
@@ -115,9 +134,10 @@ def submit_guess():
 
             # Add to attempt counter
             attempts += 1
+            stats['total_guesses'] += 1
 
             if guess == secret_number and attempts == 1:
-                feedback = f'Winner! You found the number {secret_number} on your first try, Bravo!'
+                feedback = f'Winner! You found the number {secret_number:,} on your first try, Bravo!'
                 feedback_color = (74, 222, 128)
                 game_over = True
                 won = True
@@ -126,7 +146,7 @@ def submit_guess():
                 cheer.play()
 
             elif guess == secret_number:
-                feedback = f'Winner! The number was {secret_number}. It took you {attempts} attempts, Good work!'
+                feedback = f'Winner! The number was {secret_number:,}. It took you {attempts} attempts, Good work!'
                 feedback_color = (74, 222, 128)
                 game_over = True
                 won = True
@@ -135,7 +155,7 @@ def submit_guess():
                 cheer.play()
 
             elif attempts == max_attempts:
-                feedback = f'Game Over! The number was {secret_number}. Better luck next time :)'
+                feedback = f'Game Over! The number was {secret_number:,}. Better luck next time :)'
                 feedback_color = (248, 113, 113)
                 game_over = True
                 if difficulty in streaks:
@@ -152,12 +172,24 @@ def submit_guess():
                 feedback_color = (251, 192, 36)
                 buzzer.play()
 
+        # Track wins and losses
+        if game_over:
+            stats['games_played'] += 1
+            if won:
+                stats['games_won'] += 1
+            else:
+                stats['games_lost'] += 1
+
         if difficulty in streaks:
             if streaks[difficulty]['win_streak'] > streaks[difficulty]['best_streak']:
                 streaks[difficulty]['best_streak'] = streaks[difficulty]['win_streak']
                 if streaks[difficulty]['best_streak'] >= 5 and extreme_unlocked == False:
                     extreme_unlocked = True
                     show_unlock_popup = True
+
+    # Check if hidden menu is unlocked
+    if won and difficulty == 'extreme':
+        secret_menu_unlocked = True
 
     # Reset user input for retry
     user_input = ''
@@ -171,6 +203,9 @@ submit_button = pygame.Rect(300, 330, 200, 50)
 # Create rectangle for main menu button
 main_menu = pygame.Rect(300, 520, 200, 50)
 
+# Create mute music button
+music_button = pygame.Rect(20, 540, 140, 40)
+
 # Create function to restart game
 def restart_game():
     global secret_number, attempts, feedback, game_over, won, feedback_color, user_input
@@ -182,12 +217,16 @@ def restart_game():
     won = False
     feedback_color = (0, 0, 0)
     user_input = ''
+    cheer.stop()
 
 # Create return to menu function
 def return_to_menu():
     global game_state
     if difficulty in streaks and not game_over and attempts > 0:
         streaks[difficulty]['win_streak'] = 0
+    pygame.mixer.music.load('assets/music.mp3')
+    pygame.mixer.music.set_volume(0 if music_muted else 0.3)
+    pygame.mixer.music.play(-1)
     game_state = 'menu'
 
 # Create heart spacing
@@ -195,7 +234,6 @@ heart_spacing = 40
 
 # Create menu game state
 game_state = 'menu'
-
 
 while running:
     screen.fill(BACKGROUND_COLOR)
@@ -258,13 +296,24 @@ while running:
             screen.blit(extreme_text, extreme_input)
             screen.blit(extreme_subtitle_text, extreme_subtitle_input)
 
-        # Create event handling
+        # Create secret menu logic
+        if secret_menu_unlocked:
 
+            secret_menu_color = (212, 175, 55)
+
+            if secret_menu.collidepoint(mouse_position):
+                secret_menu_color = (245, 215, 110)
+
+            pygame.draw.rect(screen, secret_menu_color, secret_menu, border_radius=10)
+
+            secret_menu_text = font2.render('Secret Menu', True, (22, 40, 56))
+            secret_menu_rect = secret_menu_text.get_rect(center=secret_menu.center)
+            screen.blit(secret_menu_text, secret_menu_rect)
 
     elif game_state == 'playing':
 
         screen.blit(title, title_rect)
-        comment1 = font2.render(f'I am thinking of a number between 1-{max_number}', True, (255, 255, 255))
+        comment1 = font2.render(f'I am thinking of a number between 1-{max_number:,}', True, (255, 255, 255))
         comment1_rect = comment1.get_rect(center=(screen.get_width() // 2, 140))
         screen.blit(comment1, comment1_rect)
 
@@ -365,6 +414,132 @@ while running:
             pygame.draw.line(screen,(255, 255, 255),(cursor_x, cursor_y)
                          ,(cursor_x, cursor_bottom),2)
 
+    # Create hidden menu state
+    elif game_state == 'hidden':
+        secret_title = font.render('Secret Menu', True, (212, 175, 55))
+        secret_title_rect = secret_title.get_rect(center=(400, 80))
+        screen.blit(secret_title, secret_title_rect)
+
+        # Create hidden menu buttons
+        hidden_buttons = [
+            (impossible_mode, 'Impossible Mode'),
+            (statistics, 'Statistics'),
+            (credits, 'Developer Credits')
+        ]
+
+        for button, name in hidden_buttons:
+            color = (212, 175, 55)
+
+            if button.collidepoint(mouse_position):
+                color = (245, 215, 110)
+
+            pygame.draw.rect(screen, color, button, border_radius=10)
+
+            button_text = font2.render(name, True, (22, 40, 56))
+            button_rect = button_text.get_rect(center=button.center)
+            screen.blit(button_text, button_rect)
+
+        # Create main menu button
+        main_menu_color = (100, 116, 139)
+
+        if main_menu.collidepoint(mouse_position):
+            main_menu_color = (148, 163, 184)
+
+        pygame.draw.rect(screen, main_menu_color, main_menu, border_radius=10)
+
+        menu_text = font2.render('Main Menu', True, (22, 40, 56))
+        menu_rect = menu_text.get_rect(center=main_menu.center)
+        screen.blit(menu_text, menu_rect)
+
+    # Create statistics state
+    elif game_state == 'statistics':
+        stats_title = font.render('Statistics', True, (212, 175, 55))
+        stats_title_rect = stats_title.get_rect(center=(400, 80))
+        screen.blit(stats_title, stats_title_rect)
+
+        # Calculate win rate
+        if stats['games_played'] > 0:
+            win_rate = stats['games_won'] / stats['games_played'] * 100
+        else:
+            win_rate = 0
+
+        # Create statistics list
+        stats_list = [
+            ('Games Played', stats['games_played']),
+            ('Games Won', stats['games_won']),
+            ('Games Lost', stats['games_lost']),
+            ('Win Rate', f'{win_rate:.1f}%'),
+            ('Total Guesses', stats['total_guesses'])
+        ]
+
+        # Draw statistics
+        for i, (name, value) in enumerate(stats_list):
+            stats_box = pygame.Rect(150, 120 + i * 60, 500, 50)
+
+            pygame.draw.rect(screen, (32, 57, 77), stats_box, border_radius=8)
+
+            name_text = font2.render(name, True, (255, 255, 255))
+            value_text = font2.render(str(value), True, (212, 175, 55))
+
+            screen.blit(name_text, name_text.get_rect(midleft=(175, stats_box.centery)))
+            screen.blit(value_text, value_text.get_rect(midright=(625, stats_box.centery)))
+
+        back_color = (100, 116, 139)
+
+        if main_menu.collidepoint(mouse_position):
+            back_color = (148, 163, 184)
+
+        pygame.draw.rect(screen, back_color, main_menu, border_radius=10)
+
+        back_text = font2.render('Back', True, (22, 40, 56))
+        screen.blit(back_text, back_text.get_rect(center=main_menu.center))
+
+    # Create developer credits section
+    elif game_state == 'credits':
+        credits_title = font.render('Developer Credits', True, (212, 175, 55))
+        screen.blit(credits_title, credits_title.get_rect(center=(400, 80)))
+
+        # Create credits text
+        credits_list = [
+            ('Designed & Developed by', font4, (165, 180, 196), 200),
+            ('Broney Gadman', font, (212, 175, 55), 240),
+            ('Built with Python & Pygame', font2, (255, 255, 255), 320),
+            ('December 2026', font4, (165, 180, 196), 360),
+            ('Thank you for playing!', font2, (255, 255, 255), 440)
+        ]
+
+        for name, text_font, color, y in credits_list:
+            credits_text = text_font.render(name, True, color)
+            screen.blit(credits_text, credits_text.get_rect(center=(400, y)))
+
+        # Create divider
+        pygame.draw.line(screen, (212, 175, 55), (250, 280), (550, 280), 1)
+
+        # Create back button
+        back_color = (100, 116, 139)
+
+        if main_menu.collidepoint(mouse_position):
+            back_color = (148, 163, 184)
+
+        pygame.draw.rect(screen, back_color, main_menu, border_radius=10)
+
+        back_text = font2.render('Back', True, (22, 40, 56))
+        screen.blit(back_text, back_text.get_rect(center=main_menu.center))
+
+
+    # Create mute music box
+    music_color = (100, 116, 139)
+    if music_button.collidepoint(mouse_position):
+        music_color = (148, 163, 184)
+    pygame.draw.rect(screen, music_color, music_button, border_radius=15)
+
+    if music_muted:
+        music_text = font4.render('Unmute Music', True, (255, 255, 255))
+    else:
+        music_text = font4.render('Mute Music', True, (255, 255, 255))
+
+    music_rect = music_text.get_rect(center=music_button.center)
+    screen.blit(music_text, music_rect)
 
     # Create achievement popup
     if show_unlock_popup:
@@ -378,7 +553,14 @@ while running:
         screen.blit(message1_text, message1_rect)
         screen.blit(message2_text, message2_rect)
 
-        
+        # Create continue button
+        continue_color = (168, 85, 247)
+        if continue_button.collidepoint(mouse_position):
+            continue_color = (192, 132, 252)
+        pygame.draw.rect(screen, continue_color, continue_button, border_radius=10)
+        continue_text = font2.render('Continue', True, (255, 255, 255))
+        continue_rect = continue_text.get_rect(center=(continue_button.center))
+        screen.blit(continue_text, continue_rect)
 
     # Create page refresh
     pygame.display.flip()
@@ -389,10 +571,23 @@ while running:
         if event.type == pygame.QUIT:
              running = False
 
+        # Create logic for continue button
         elif show_unlock_popup:
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_RETURN:
                     show_unlock_popup = False
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                if continue_button.collidepoint(event.pos):
+                    show_unlock_popup = False
+
+        # Create logic for mute music button
+        elif event.type == pygame.MOUSEBUTTONDOWN and music_button.collidepoint(event.pos):
+            if not music_muted:
+                music_muted = True
+                pygame.mixer.music.set_volume(0)
+            else:
+                music_muted = False
+                pygame.mixer.music.set_volume(0.3)
 
         # Create menu game state
         elif game_state == 'menu':
@@ -431,6 +626,12 @@ while running:
                     restart_game()
                     game_state = 'playing'
 
+                elif secret_menu.collidepoint(event.pos) and secret_menu_unlocked:
+                    game_state = 'hidden'
+                    pygame.mixer.music.load('assets/secret_music.mp3')
+                    pygame.mixer.music.set_volume(0 if music_muted else 0.3)
+                    pygame.mixer.music.play(-1)
+
         # Create playing game state
         elif game_state == 'playing':
             if event.type == pygame.KEYDOWN and event.key == pygame.K_m:
@@ -459,5 +660,41 @@ while running:
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_r and game_over:
                 restart_game()
 
+        # Create hidden menu state
+        elif game_state == 'hidden':
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                game_state = 'menu'
+
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                if main_menu.collidepoint(event.pos):
+                    game_state = 'menu'
+
+                elif impossible_mode.collidepoint(event.pos):
+                    max_attempts = 10
+                    max_number = 1000000
+                    difficulty = 'impossible'
+                    restart_game()
+                    game_state = 'playing'
+
+                elif statistics.collidepoint(event.pos):
+                    game_state = 'statistics'
+
+                elif credits.collidepoint(event.pos):
+                    game_state = 'credits'
+
+            # Restore original music when leaving
+            if game_state == 'menu':
+                pygame.mixer.music.load('assets/music.mp3')
+                pygame.mixer.music.set_volume(0 if music_muted else 0.3)
+                pygame.mixer.music.play(-1)
+
+        # Handle statistics events
+        elif game_state in ('statistics', 'credits'):
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                game_state = 'hidden'
+
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                if main_menu.collidepoint(event.pos):
+                    game_state = 'hidden'
 
 pygame.quit()
