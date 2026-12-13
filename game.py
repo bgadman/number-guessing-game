@@ -9,6 +9,10 @@ pygame.init()
 screen = pygame.display.set_mode((800, 600))
 pygame.display.set_caption('Number Guessing Game')
 
+# Create trophy image
+trophy = pygame.image.load('assets/trophy.png').convert_alpha()
+trophy = pygame.transform.smoothscale(trophy, (40, 40))
+
 # Call intro
 intro.play_intro(screen)
 
@@ -49,6 +53,28 @@ medium = pygame.Rect(250, 290, 300, 70)
 hard = pygame.Rect(250, 380, 300, 70)
 extreme = pygame.Rect(250, 470, 300, 70)
 extreme_unlocked = False
+show_unlock_popup = False
+
+# Create achievement popup
+popup = pygame.Rect(0, 0, 500, 300)
+popup.center = (screen.get_width() // 2, screen.get_height() // 2)
+continue_button = pygame.Rect(0, 0, 160, 40)
+continue_button.center = (popup.centerx, popup.bottom - 35)
+
+# Create dimmed background
+dim_surface = pygame.Surface((screen.get_size()))
+dim_surface.fill((0, 0, 0))
+dim_surface.set_alpha(160)
+
+# Create achievement text
+achievement_text = font2.render('Achievement Unlocked!', True, (251, 192, 36))
+achievement_rect = achievement_text.get_rect(center=(popup.centerx, 225))
+extreme_text = font.render('Extreme Mode', True, (168, 85, 247))
+extreme_rect = extreme_text.get_rect(center=(popup.centerx, 275))
+message1_text = font4.render('You have achieved a 5-win streak!', True, (255, 255, 255))
+message1_rect = message1_text.get_rect(center=(popup.centerx,  330))
+message2_text = font4.render('New difficulty unlocked: 1-1000', True, (255, 255, 255))
+message2_rect = message2_text.get_rect(center=(popup.centerx,  375))
 
 # Create difficulty based win streaks
 streaks = {
@@ -76,7 +102,7 @@ feedback_color = (0, 0, 0)
 
 # Create function to submit guess
 def submit_guess():
-    global user_input, feedback, attempts, feedback_color, game_over, won, difficulty, streaks, extreme_unlocked
+    global user_input, feedback, attempts, feedback_color, game_over, won, difficulty, streaks, extreme_unlocked, show_unlock_popup
     if len(user_input) != 0 and not game_over:
         guess = int(user_input)
 
@@ -129,9 +155,9 @@ def submit_guess():
         if difficulty in streaks:
             if streaks[difficulty]['win_streak'] > streaks[difficulty]['best_streak']:
                 streaks[difficulty]['best_streak'] = streaks[difficulty]['win_streak']
-                if streaks[difficulty]['best_streak'] >= 5:
+                if streaks[difficulty]['best_streak'] >= 5 and extreme_unlocked == False:
                     extreme_unlocked = True
-
+                    show_unlock_popup = True
 
     # Reset user input for retry
     user_input = ''
@@ -339,6 +365,21 @@ while running:
             pygame.draw.line(screen,(255, 255, 255),(cursor_x, cursor_y)
                          ,(cursor_x, cursor_bottom),2)
 
+
+    # Create achievement popup
+    if show_unlock_popup:
+        screen.blit(dim_surface, (0, 0))
+        pygame.draw.rect(screen, (22, 40, 56), popup, border_radius=15)
+        pygame.draw.rect(screen, (168, 85, 247), popup, width=3, border_radius=15)
+        trophy_rect = trophy.get_rect(midtop=(popup.centerx, popup.top + 15))
+        screen.blit(trophy, trophy_rect)
+        screen.blit(achievement_text, achievement_rect)
+        screen.blit(extreme_text, extreme_rect)
+        screen.blit(message1_text, message1_rect)
+        screen.blit(message2_text, message2_rect)
+
+        
+
     # Create page refresh
     pygame.display.flip()
     clock.tick(60)
@@ -347,6 +388,11 @@ while running:
 
         if event.type == pygame.QUIT:
              running = False
+
+        elif show_unlock_popup:
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_RETURN:
+                    show_unlock_popup = False
 
         # Create menu game state
         elif game_state == 'menu':
