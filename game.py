@@ -1,8 +1,16 @@
 # Import required libraries
 import pygame
 import random
+import intro
 
 pygame.init()
+
+# Create game window
+screen = pygame.display.set_mode((800, 600))
+pygame.display.set_caption('Number Guessing Game')
+
+# Call intro
+intro.play_intro(screen)
 
 # Add music to game
 pygame.mixer.init()
@@ -10,9 +18,11 @@ pygame.mixer.music.load('assets/music.mp3')
 pygame.mixer.music.set_volume(0.3)
 pygame.mixer.music.play(-1)
 
-# Create game window
-screen = pygame.display.set_mode((800, 600))
-pygame.display.set_caption('Number Guessing Game')
+# Add sound effects
+buzzer = pygame.mixer.Sound('assets/buzzer.wav')
+buzzer.set_volume(0.5)
+cheer = pygame.mixer.Sound('assets/cheer.wav')
+cheer.set_volume(0.5)
 
 # Create background color
 BACKGROUND_COLOR = (22, 40, 56)
@@ -30,9 +40,7 @@ title = font.render('Guess The Number', True, (255, 255, 255))
 title_rect = title.get_rect(center=(screen.get_width() // 2, 80))
 
 comment1 = font2.render('I am thinking of a number between 1-100.', True, (255, 255, 255))
-comment2 = font2.render('You have 5 guesses.', True, (255, 255, 255))
 comment1_rect = comment1.get_rect(center=(screen.get_width() // 2, 140))
-comment2_rect = comment2.get_rect(center=(screen.get_width() // 2, 170))
 
 # Create guess box
 box = pygame.Rect(300, 250, 200, 60)
@@ -61,6 +69,7 @@ def submit_guess():
         if guess < 1 or guess > 100:
             feedback = 'Oops out of bounds! Please enter a number between 1 and 100.'
             feedback_color = (248, 113, 113)
+            buzzer.play()
 
         else:
 
@@ -73,6 +82,7 @@ def submit_guess():
                 game_over = True
                 won = True
                 win_streak += 1
+                cheer.play()
 
             elif guess == secret_number:
                 feedback = f'Winner! The number was {secret_number}. It took you {attempts} attempts, Good work!'
@@ -80,23 +90,28 @@ def submit_guess():
                 game_over = True
                 won = True
                 win_streak += 1
+                cheer.play()
 
             elif attempts == max_attempts:
                 feedback = f'Game Over! The number was {secret_number}. Better luck next time :)'
                 feedback_color = (248, 113, 113)
                 game_over = True
                 win_streak = 0
+                buzzer.play()
 
             elif guess > secret_number:
-                feedback = f'Your number is too high. You have {max_attempts - attempts} attempts remaining.'
+                feedback = f'Too high! Try a lower number.'
                 feedback_color = (251, 192, 36)
+                buzzer.play()
 
             elif guess < secret_number:
-                feedback = f'Your number is too low. You have {max_attempts - attempts} attempts remaining.'
+                feedback = f'Too low! Try a higher number.'
                 feedback_color = (251, 192, 36)
+                buzzer.play()
 
     if win_streak > best_streak:
         best_streak = win_streak
+
 
     # Reset user input for retry
     user_input = ''
@@ -123,6 +138,18 @@ while running:
     screen.fill(BACKGROUND_COLOR)
     screen.blit(title, title_rect)
     screen.blit(comment1, comment1_rect)
+
+    # Create remaining guesses textbox
+    if not won:
+
+        if max_attempts - attempts > 1:
+            comment2 = font2.render(f'You have {max_attempts - attempts} guesses remaining.', True, (255, 255, 255))
+        elif max_attempts - attempts == 1:
+            comment2 = font2.render(f'You have {max_attempts - attempts} guess remaining.', True, (255, 255, 255))
+        else:
+            comment2 = font2.render('You have no guesses remaining.', True, (255, 255, 255))
+
+    comment2_rect = comment2.get_rect(center=(screen.get_width() // 2, 170))
     screen.blit(comment2, comment2_rect)
 
     pygame.draw.rect(screen, (102, 192, 244), box, 2, border_radius=10)
