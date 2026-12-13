@@ -2,6 +2,9 @@
 import pygame
 import random
 import intro
+import json
+from pathlib import Path
+BASE_DIR = Path(__file__).resolve().parent
 
 pygame.init()
 
@@ -103,6 +106,11 @@ stats = {
     'total_guesses': 0
 }
 
+# Create save file location
+SAVE_FOLDER = Path.home() / 'GuessTheNumber'
+SAVE_FOLDER.mkdir(exist_ok=True)
+SAVE_FILE = SAVE_FOLDER / 'save_data.json'
+
 # Create guess box
 box = pygame.Rect(300, 250, 200, 60)
 
@@ -118,6 +126,38 @@ feedback = ''
 game_over = False
 won = False
 feedback_color = (0, 0, 0)
+
+# Create save data function
+def save_data():
+    data = {
+        'stats': stats,
+        'streaks': streaks,
+        'extreme_unlocked': extreme_unlocked,
+        'secret_menu_unlocked': secret_menu_unlocked,
+        'music_muted': music_muted
+    }
+
+    with open(SAVE_FILE, 'w') as file:
+        json.dump(data, file, indent=4)
+
+# Create load function
+def load_data():
+    global extreme_unlocked, secret_menu_unlocked, music_muted
+
+    if SAVE_FILE.exists():
+        try:
+            with open(SAVE_FILE, 'r') as file:
+                data = json.load(file)
+
+            stats.update(data.get('stats', {}))
+            streaks.update(data.get('streaks', {}))
+
+            extreme_unlocked = data.get('extreme_unlocked', False)
+            secret_menu_unlocked = data.get('secret_menu_unlocked', False)
+            music_muted = data.get('music_muted', False)
+
+        except (OSError, ValueError):
+            print('Unable to load save data.')
 
 # Create function to submit guess
 def submit_guess():
@@ -194,6 +234,9 @@ def submit_guess():
     # Reset user input for retry
     user_input = ''
 
+    # Save data
+    save_data()
+
 # Create rectangle for restart button
 restart_button = pygame.Rect(300, 450, 200, 50)
 
@@ -234,6 +277,10 @@ heart_spacing = 40
 
 # Create menu game state
 game_state = 'menu'
+
+# Load saved progress
+load_data()
+pygame.mixer.music.set_volume(0 if music_muted else 0.3)
 
 while running:
     screen.fill(BACKGROUND_COLOR)
@@ -697,4 +744,5 @@ while running:
                 if main_menu.collidepoint(event.pos):
                     game_state = 'hidden'
 
+save_data()
 pygame.quit()
