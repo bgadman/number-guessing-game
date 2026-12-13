@@ -76,14 +76,10 @@ def play_intro(screen):
                 ding.stop()
                 return
 
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                ding.stop()
+                return
+
             elif event.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
-
-
-
-
-
-
-
-

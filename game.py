@@ -33,14 +33,30 @@ clock = pygame.time.Clock()
 
 # Create fonts
 font = pygame.font.SysFont('Arial', 40, bold=True)
-font2 = pygame.font.SysFont('Arial', 22)
+font2 = pygame.font.SysFont('Arial', 22, True)
 font3 = pygame.font.SysFont('Arial', 32)
+font4 = pygame.font.SysFont('Arial', 18)
 
 title = font.render('Guess The Number', True, (255, 255, 255))
 title_rect = title.get_rect(center=(screen.get_width() // 2, 80))
 
-comment1 = font2.render('I am thinking of a number between 1-100.', True, (255, 255, 255))
-comment1_rect = comment1.get_rect(center=(screen.get_width() // 2, 140))
+# Create dynamic max number
+max_number = 100
+
+# Create difficulty boxes
+easy = pygame.Rect(250, 200, 300, 70)
+medium = pygame.Rect(250, 290, 300, 70)
+hard = pygame.Rect(250, 380, 300, 70)
+extreme = pygame.Rect(250, 470, 300, 70)
+extreme_unlocked = False
+
+# Create difficulty based win streaks
+streaks = {
+    'easy': {'win_streak': 0, 'best_streak': 0},
+    'medium': {'win_streak': 0, 'best_streak': 0},
+    'hard': {'win_streak': 0, 'best_streak': 0}
+}
+difficulty = None
 
 # Create guess box
 box = pygame.Rect(300, 250, 200, 60)
@@ -49,7 +65,7 @@ box = pygame.Rect(300, 250, 200, 60)
 user_input = ''
 
 # Initialize game variables
-secret_number = random.randint(1, 100)
+secret_number = random.randint(1, max_number)
 print(secret_number)
 max_attempts = 5
 attempts = 0
@@ -57,17 +73,15 @@ feedback = ''
 game_over = False
 won = False
 feedback_color = (0, 0, 0)
-win_streak = 0
-best_streak = 0
 
 # Create function to submit guess
 def submit_guess():
-    global user_input, feedback, attempts, feedback_color, game_over, won, win_streak, best_streak
+    global user_input, feedback, attempts, feedback_color, game_over, won, difficulty, streaks, extreme_unlocked
     if len(user_input) != 0 and not game_over:
         guess = int(user_input)
 
-        if guess < 1 or guess > 100:
-            feedback = 'Oops out of bounds! Please enter a number between 1 and 100.'
+        if guess < 1 or guess > max_number:
+            feedback = f'Oops out of bounds! Please enter a number between 1 and {max_number}.'
             feedback_color = (248, 113, 113)
             buzzer.play()
 
@@ -81,7 +95,8 @@ def submit_guess():
                 feedback_color = (74, 222, 128)
                 game_over = True
                 won = True
-                win_streak += 1
+                if difficulty in streaks:
+                    streaks[difficulty]['win_streak'] += 1
                 cheer.play()
 
             elif guess == secret_number:
@@ -89,14 +104,16 @@ def submit_guess():
                 feedback_color = (74, 222, 128)
                 game_over = True
                 won = True
-                win_streak += 1
+                if difficulty in streaks:
+                    streaks[difficulty]['win_streak'] += 1
                 cheer.play()
 
             elif attempts == max_attempts:
                 feedback = f'Game Over! The number was {secret_number}. Better luck next time :)'
                 feedback_color = (248, 113, 113)
                 game_over = True
-                win_streak = 0
+                if difficulty in streaks:
+                    streaks[difficulty]['win_streak'] = 0
                 buzzer.play()
 
             elif guess > secret_number:
@@ -109,23 +126,29 @@ def submit_guess():
                 feedback_color = (251, 192, 36)
                 buzzer.play()
 
-    if win_streak > best_streak:
-        best_streak = win_streak
+        if difficulty in streaks:
+            if streaks[difficulty]['win_streak'] > streaks[difficulty]['best_streak']:
+                streaks[difficulty]['best_streak'] = streaks[difficulty]['win_streak']
+                if streaks[difficulty]['best_streak'] >= 5:
+                    extreme_unlocked = True
 
 
     # Reset user input for retry
     user_input = ''
 
 # Create rectangle for restart button
-restart_button = pygame.Rect(300, 470, 200, 50)
+restart_button = pygame.Rect(300, 450, 200, 50)
 
 # Create rectangle for submit button
 submit_button = pygame.Rect(300, 330, 200, 50)
 
+# Create rectangle for main menu button
+main_menu = pygame.Rect(300, 520, 200, 50)
+
 # Create function to restart game
 def restart_game():
     global secret_number, attempts, feedback, game_over, won, feedback_color, user_input
-    secret_number = random.randint(1, 100)
+    secret_number = random.randint(1, max_number)
     print(secret_number)
     attempts = 0
     feedback = ''
@@ -134,126 +157,261 @@ def restart_game():
     feedback_color = (0, 0, 0)
     user_input = ''
 
+# Create return to menu function
+def return_to_menu():
+    global game_state
+    if difficulty in streaks and not game_over and attempts > 0:
+        streaks[difficulty]['win_streak'] = 0
+    game_state = 'menu'
+
+# Create heart spacing
+heart_spacing = 40
+
+# Create menu game state
+game_state = 'menu'
+
+
 while running:
     screen.fill(BACKGROUND_COLOR)
-    screen.blit(title, title_rect)
-    screen.blit(comment1, comment1_rect)
-
-    # Create remaining guesses textbox
-    if not won:
-
-        if max_attempts - attempts > 1:
-            comment2 = font2.render(f'You have {max_attempts - attempts} guesses remaining.', True, (255, 255, 255))
-        elif max_attempts - attempts == 1:
-            comment2 = font2.render(f'You have {max_attempts - attempts} guess remaining.', True, (255, 255, 255))
-        else:
-            comment2 = font2.render('You have no guesses remaining.', True, (255, 255, 255))
-
-    comment2_rect = comment2.get_rect(center=(screen.get_width() // 2, 170))
-    screen.blit(comment2, comment2_rect)
-
-    pygame.draw.rect(screen, (102, 192, 244), box, 2, border_radius=10)
 
     # Get mouse position on screen
     mouse_position = pygame.mouse.get_pos()
 
-    # Show user input on screen
-    input_text = font.render(user_input, True, (255, 255, 255))
-    input_rect = input_text.get_rect(center=box.center)
-    screen.blit(input_text, input_rect)
+    if game_state == 'menu':
+        menu_subtitle = font2.render('Select Difficulty', True, (255, 255, 255))
+        comment2_rect = menu_subtitle.get_rect(center=(screen.get_width() // 2, 140))
+        screen.blit(title, title_rect)
+        screen.blit(menu_subtitle, comment2_rect)
 
-    # Show feedback on screen
-    feedback_text = font2.render(feedback, True, feedback_color)
-    feedback_input = feedback_text.get_rect(center=(screen.get_width() // 2, 420))
-    screen.blit(feedback_text, feedback_input)
+        # Create easy box
+        easy_color = (74, 222, 128)
+        if easy.collidepoint(mouse_position):
+            easy_color = (134, 239, 172)
+        pygame.draw.rect(screen, easy_color, easy, border_radius=10)
+        easy_text = font2.render('Easy', True, (22, 40, 56))
+        easy_input = easy_text.get_rect(center=(easy.centerx, easy.centery - 12))
+        easy_subtitle_text = font4.render('1-10', True, (22, 40, 56))
+        easy_subtitle_input = easy_subtitle_text.get_rect(center=(easy.centerx, easy.centery + 12))
+        screen.blit(easy_text, easy_input)
+        screen.blit(easy_subtitle_text, easy_subtitle_input)
 
-    # Create visual hearts for remaining attempts
-    remaining_attempts = max_attempts - attempts
-    if won:
-        remaining_attempts += 1
+        # Create medium box
+        medium_color = (251, 192, 36)
+        if medium.collidepoint(mouse_position):
+            medium_color = (253, 230, 138)
+        pygame.draw.rect(screen, medium_color, medium, border_radius=10)
+        medium_text = font2.render('Medium', True, (22, 40, 56))
+        medium_input = medium_text.get_rect(center=(medium.centerx, medium.centery - 12))
+        medium_subtitle_text = font4.render('1-50', True, (22, 40, 56))
+        medium_subtitle_input = medium_subtitle_text.get_rect(center=(medium.centerx, medium.centery + 12))
+        screen.blit(medium_text, medium_input)
+        screen.blit(medium_subtitle_text, medium_subtitle_input)
 
-    for attempt in range(max_attempts):
-        x = 320 + attempt * 40
+        # Create hard box
+        hard_color = (248, 113, 113)
+        if hard.collidepoint(mouse_position):
+            hard_color = (252, 165, 165)
+        pygame.draw.rect(screen, hard_color, hard, border_radius=10)
+        hard_text = font2.render('Hard', True, (22, 40, 56))
+        hard_input = hard_text.get_rect(center=(hard.centerx, hard.centery - 12))
+        hard_subtitle_text = font4.render('1-100', True, (22, 40, 56))
+        hard_subtitle_input = hard_subtitle_text.get_rect(center=(hard.centerx, hard.centery + 12))
+        screen.blit(hard_text, hard_input)
+        screen.blit(hard_subtitle_text, hard_subtitle_input)
 
-        if attempt < remaining_attempts:
-            heart_color = (255, 0, 0)
-        else:
-            heart_color = (128, 128, 128)
+        # Create extreme box
+        if extreme_unlocked:
+            extreme_color = (168, 85, 247)
+            if extreme.collidepoint(mouse_position):
+                extreme_color = (192, 132, 252)
+            pygame.draw.rect(screen, extreme_color, extreme, border_radius=10)
+            extreme_text = font2.render('Extreme', True, (22, 40, 56))
+            extreme_input = extreme_text.get_rect(center=(extreme.centerx, extreme.centery - 12))
+            extreme_subtitle_text = font4.render('1-1000', True, (22, 40, 56))
+            extreme_subtitle_input = extreme_subtitle_text.get_rect(center=(extreme.centerx, extreme.centery + 12))
+            screen.blit(extreme_text, extreme_input)
+            screen.blit(extreme_subtitle_text, extreme_subtitle_input)
 
-        heart_text = font3.render('♥', True, heart_color)
-        heart_input = heart_text.get_rect(center=(x, 210))
-        screen.blit(heart_text, heart_input)
+        # Create event handling
 
-    # Create submit button
-    submit_color = (102, 192, 244)
-    if game_over:
-        submit_color = (128, 128, 128)
-    elif submit_button.collidepoint(mouse_position):
-        submit_color = (140, 210, 255)
-    pygame.draw.rect(screen, submit_color, submit_button, border_radius=10)
-    button_text = font2.render('Submit', True, (22, 40, 56))
-    button_input = button_text.get_rect(center=submit_button.center)
-    screen.blit(button_text, button_input)
 
-    # Create restart button
-    if game_over:
-        restart_color = (102, 192, 244)
-        if restart_button.collidepoint(mouse_position):
-            restart_color = (140,210,255)
-        pygame.draw.rect(screen, restart_color, restart_button, border_radius=10)
-        restart_text = font2.render('Play Again', True, (22, 40, 56))
-        restart_rect = restart_text.get_rect(center=restart_button.center)
-        screen.blit(restart_text, restart_rect)
+    elif game_state == 'playing':
 
-    # Create win streak displays
-    win_streak_text = font2.render(f'Win Streak: {win_streak}',  True, (74, 222, 128))
-    win_streak_rect = win_streak_text.get_rect(topleft=(20, 20))
-    best_streak_text = font2.render(f'Best Streak: {best_streak}', True, (251, 192, 36))
-    best_streak_rect = best_streak_text.get_rect(topright=(780, 20))
-    screen.blit(win_streak_text, win_streak_rect)
-    screen.blit(best_streak_text, best_streak_rect)
+        screen.blit(title, title_rect)
+        comment1 = font2.render(f'I am thinking of a number between 1-{max_number}', True, (255, 255, 255))
+        comment1_rect = comment1.get_rect(center=(screen.get_width() // 2, 140))
+        screen.blit(comment1, comment1_rect)
 
-    # Create blinking cursor
-    ticks = pygame.time.get_ticks()
-    blinking_cursor = ticks % 1000
+        # Create remaining guesses textbox
+        if not won:
 
-    if blinking_cursor < 500 and not game_over:
-        cursor_x = input_rect.right + 5
-        cursor_y = input_rect.centery - 15
-        cursor_bottom = input_rect.centery + 15
-        pygame.draw.line(screen,(255, 255, 255),(cursor_x, cursor_y)
+            if max_attempts - attempts > 1:
+                comment2 = font2.render(f'You have {max_attempts - attempts} guesses remaining.', True, (255, 255, 255))
+            elif max_attempts - attempts == 1:
+                comment2 = font2.render(f'You have {max_attempts - attempts} guess remaining.', True, (255, 255, 255))
+            else:
+                comment2 = font2.render('You have no guesses remaining.', True, (255, 255, 255))
+
+        comment2_rect = comment2.get_rect(center=(screen.get_width() // 2, 170))
+        screen.blit(comment2, comment2_rect)
+
+        pygame.draw.rect(screen, (102, 192, 244), box, 2, border_radius=10)
+
+        # Show user input on screen
+        input_text = font.render(user_input, True, (255, 255, 255))
+        input_rect = input_text.get_rect(center=box.center)
+        screen.blit(input_text, input_rect)
+
+        # Show feedback on screen
+        feedback_text = font2.render(feedback, True, feedback_color)
+        feedback_input = feedback_text.get_rect(center=(screen.get_width() // 2, 415))
+        screen.blit(feedback_text, feedback_input)
+
+        # Create visual hearts for remaining attempts
+        total_spacing = (max_attempts - 1) * heart_spacing
+        center = screen.get_width() // 2
+        heart_x = center - (total_spacing // 2)
+
+        remaining_attempts = max_attempts - attempts
+        if won:
+            remaining_attempts += 1
+
+        for attempt in range(max_attempts):
+            x = heart_x + attempt * heart_spacing
+
+            if attempt < remaining_attempts:
+                heart_color = (255, 0, 0)
+            else:
+                heart_color = (128, 128, 128)
+
+            heart_text = font3.render('♥', True, heart_color)
+            heart_input = heart_text.get_rect(center=(x, 210))
+            screen.blit(heart_text, heart_input)
+
+        # Create submit button
+        submit_color = (102, 192, 244)
+        if game_over:
+            submit_color = (128, 128, 128)
+        elif submit_button.collidepoint(mouse_position):
+            submit_color = (140, 210, 255)
+        pygame.draw.rect(screen, submit_color, submit_button, border_radius=10)
+        button_text = font2.render('Submit', True, (22, 40, 56))
+        button_input = button_text.get_rect(center=submit_button.center)
+        screen.blit(button_text, button_input)
+
+        # Create restart button
+        if game_over:
+            restart_color = (102, 192, 244)
+            if restart_button.collidepoint(mouse_position):
+                restart_color = (140,210,255)
+            pygame.draw.rect(screen, restart_color, restart_button, border_radius=10)
+            restart_text = font2.render('Play Again', True, (22, 40, 56))
+            restart_rect = restart_text.get_rect(center=restart_button.center)
+            screen.blit(restart_text, restart_rect)
+
+        # Create main menu button
+        if game_state == 'playing':
+            main_menu_color = (100, 116, 139)
+            if main_menu.collidepoint(mouse_position):
+                main_menu_color = (148, 163, 184)
+            pygame.draw.rect(screen, main_menu_color, main_menu, border_radius=10)
+            menu_text = font2.render('Main Menu', True, (22, 40, 56))
+            menu_rect = menu_text.get_rect(center=main_menu.center)
+            screen.blit(menu_text, menu_rect)
+
+        # Create win streak displays
+        if difficulty in streaks:
+            win_streak_text = font2.render(f'Win Streak: {streaks[difficulty]['win_streak']}',  True, (74, 222, 128))
+            win_streak_rect = win_streak_text.get_rect(topleft=(20, 20))
+            best_streak_text = font2.render(f'Best Streak: {streaks[difficulty]['best_streak']}', True, (251, 192, 36))
+            best_streak_rect = best_streak_text.get_rect(topright=(780, 20))
+            screen.blit(win_streak_text, win_streak_rect)
+            screen.blit(best_streak_text, best_streak_rect)
+
+        # Create blinking cursor
+        ticks = pygame.time.get_ticks()
+        blinking_cursor = ticks % 1000
+
+        if blinking_cursor < 500 and not game_over:
+            cursor_x = input_rect.right + 5
+            cursor_y = input_rect.centery - 15
+            cursor_bottom = input_rect.centery + 15
+            pygame.draw.line(screen,(255, 255, 255),(cursor_x, cursor_y)
                          ,(cursor_x, cursor_bottom),2)
 
-
+    # Create page refresh
     pygame.display.flip()
     clock.tick(60)
 
     for event in pygame.event.get():
 
-        if event.type == pygame.KEYDOWN and not game_over:
-
-            if event.key == pygame.K_BACKSPACE:
-                user_input = user_input[:-1]
-
-            elif event.key == pygame.K_RETURN:
-                submit_guess()
-
-            elif event.unicode.isdigit() and len(user_input) < 3:
-                user_input += event.unicode
-
-        # Connect click to button
-        elif event.type == pygame.MOUSEBUTTONDOWN:
-            if submit_button.collidepoint(event.pos):
-                submit_guess()
-            elif game_over and restart_button.collidepoint(event.pos):
-                restart_game()
-
-        elif event.type == pygame.KEYDOWN and event.key == pygame.K_r and game_over:
-            restart_game()
-
-        elif event.type == pygame.QUIT:
+        if event.type == pygame.QUIT:
              running = False
 
+        # Create menu game state
+        elif game_state == 'menu':
+            difficulty = None
+
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if easy.collidepoint(event.pos):
+                    max_attempts = 3
+                    max_number = 10
+                    secret_number = random.randint(1, max_number)
+                    difficulty = 'easy'
+                    restart_game()
+                    game_state = 'playing'
+
+                elif medium.collidepoint(event.pos):
+                    max_attempts = 5
+                    max_number = 50
+                    secret_number = random.randint(1, max_number)
+                    difficulty = 'medium'
+                    restart_game()
+                    game_state = 'playing'
+
+                elif hard.collidepoint(event.pos):
+                    max_attempts = 5
+                    max_number = 100
+                    secret_number = random.randint(1, max_number)
+                    difficulty = 'hard'
+                    restart_game()
+                    game_state = 'playing'
+
+                elif extreme.collidepoint(event.pos) and extreme_unlocked:
+                    max_attempts = 10
+                    max_number = 1000
+                    difficulty = 'extreme'
+                    secret_number = random.randint(1, max_number)
+                    restart_game()
+                    game_state = 'playing'
+
+        # Create playing game state
+        elif game_state == 'playing':
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_m:
+                return_to_menu()
+
+            elif event.type == pygame.KEYDOWN and not game_over:
+
+                if event.key == pygame.K_BACKSPACE:
+                    user_input = user_input[:-1]
+
+                elif event.key == pygame.K_RETURN:
+                    submit_guess()
+
+                elif event.unicode.isdigit() and len(user_input) < len(str(max_number)):
+                    user_input += event.unicode
+
+            # Connect click to button
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                if submit_button.collidepoint(event.pos):
+                    submit_guess()
+                elif game_over and restart_button.collidepoint(event.pos):
+                    restart_game()
+                elif main_menu.collidepoint(event.pos):
+                    return_to_menu()
+
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_r and game_over:
+                restart_game()
 
 
 pygame.quit()
