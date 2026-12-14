@@ -4,6 +4,7 @@ import random
 import intro
 import json
 from pathlib import Path
+import credits as credits_module
 
 pygame.init()
 
@@ -567,37 +568,7 @@ while running:
 
     # Create developer credits section
     elif game_state == 'credits':
-        credits_title = font.render('Developer Credits', True, (212, 175, 55))
-        screen.blit(credits_title, credits_title.get_rect(center=(400, 80)))
-
-        # Create credits text
-        credits_list = [
-            ('Designed & Developed by', font4, (165, 180, 196), 200),
-            ('Broney Gadman', font, (212, 175, 55), 240),
-            ('Built with Python & Pygame', font2, (255, 255, 255), 320),
-            ('December 2026', font4, (165, 180, 196), 360),
-            ('Thank you for playing!', font2, (255, 255, 255), 440)
-        ]
-
-        for name, text_font, color, y in credits_list:
-            credits_text = text_font.render(name, True, color)
-            screen.blit(credits_text, credits_text.get_rect(center=(400, y)))
-
-        # Create divider
-        pygame.draw.line(screen, (212, 175, 55), (250, 280), (550, 280), 1)
-
-
-        # Create back button
-        back_color = (100, 116, 139)
-
-        if main_menu.collidepoint(mouse_position):
-            back_color = (148, 163, 184)
-
-        pygame.draw.rect(screen, back_color, main_menu, border_radius=10)
-
-        back_text = font2.render('Back', True, (22, 40, 56))
-        screen.blit(back_text, back_text.get_rect(center=main_menu.center))
-
+        credits_module.draw_credits(screen, mouse_position, main_menu, date='December 2026')
 
     # Create mute music box
     music_color = (100, 116, 139)
