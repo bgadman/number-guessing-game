@@ -81,22 +81,25 @@ This project allowed me to gain practical experience in:
 
 ## Technologies Used
 - Python
-- Pygame
+- Pygame Community Edition (pygame-ce)
 - JSON
 - Pathlib
 - Git & GitHub
 
 ## Installation
+
 Ensure Python 3 is installed.
 
-Install Pygame:
+Install the required dependencies:
+
 ```bash
-pip install pygame
-````
+python3 -m pip install -r requirements.txt
+```
 
 Launch the game:
+
 ```bash
-python game.py
+python3 game.py
 ```
 
 ## Asset Credits
