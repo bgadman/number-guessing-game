@@ -29,8 +29,10 @@ music_muted = False
 # Add sound effects
 buzzer = pygame.mixer.Sound('assets/buzzer.wav')
 buzzer.set_volume(0.5)
-cheer = pygame.mixer.Sound('assets/cheer.wav')
-cheer.set_volume(0.5)
+ding = pygame.mixer.Sound('assets/ding.wav')
+ding.set_volume(0.5)
+unlock = pygame.mixer.Sound('assets/unlock.wav')
+unlock.set_volume(0.5)
 
 # Create background color
 BACKGROUND_COLOR = (22, 40, 56)
@@ -189,7 +191,7 @@ def submit_guess():
                 won = True
                 if difficulty in streaks:
                     streaks[difficulty]['win_streak'] += 1
-                cheer.play()
+                ding.play()
 
             elif guess == secret_number:
                 feedback = f'Winner! The number was {secret_number:,}. It took you {attempts} attempts, Good work!'
@@ -198,7 +200,7 @@ def submit_guess():
                 won = True
                 if difficulty in streaks:
                     streaks[difficulty]['win_streak'] += 1
-                cheer.play()
+                ding.play()
 
             elif attempts == max_attempts:
                 feedback = f'Game Over! The number was {secret_number:,}. Better luck next time :)'
@@ -232,6 +234,8 @@ def submit_guess():
                 if streaks[difficulty]['best_streak'] >= 5 and extreme_unlocked == False:
                     extreme_unlocked = True
                     show_unlock_popup = True
+                    ding.stop()
+                    unlock.play()
 
     # Check if hidden menu is unlocked
     if won and difficulty == 'extreme':
@@ -268,7 +272,7 @@ def restart_game():
     won = False
     feedback_color = (0, 0, 0)
     user_input = ''
-    cheer.stop()
+    ding.stop()
 
 # Create return to menu function
 def return_to_menu():
@@ -278,11 +282,9 @@ def return_to_menu():
         streaks[difficulty]['win_streak'] = 0
 
     if difficulty == 'impossible':
-        pygame.mixer.music.load('assets/music.mp3')
-        pygame.mixer.music.set_volume(0 if music_muted else 0.3)
-        pygame.mixer.music.play(-1)
-
-    game_state = 'menu'
+        game_state = 'hidden'
+    else:
+        game_state = 'menu'
 
 # Create heart spacing
 heart_spacing = 40
@@ -370,7 +372,6 @@ while running:
             screen.blit(secret_menu_text, secret_menu_rect)
 
     elif game_state == 'playing':
-
         screen.blit(title, title_rect)
         comment1 = font2.render(f'I am thinking of a number between 1-{max_number:,}', True, (255, 255, 255))
         comment1_rect = comment1.get_rect(center=(screen.get_width() // 2, 140))
@@ -449,7 +450,8 @@ while running:
             if main_menu.collidepoint(mouse_position):
                 main_menu_color = (148, 163, 184)
             pygame.draw.rect(screen, main_menu_color, main_menu, border_radius=10)
-            menu_text = font2.render('Main Menu', True, (22, 40, 56))
+            menu_label = 'Back' if difficulty == 'impossible' else 'Main Menu'
+            menu_text = font2.render(menu_label, True, (22, 40, 56))
             menu_rect = menu_text.get_rect(center=main_menu.center)
             screen.blit(menu_text, menu_rect)
 
@@ -640,7 +642,6 @@ while running:
                 if easy.collidepoint(event.pos):
                     max_attempts = 3
                     max_number = 10
-                    secret_number = random.randint(1, max_number)
                     difficulty = 'easy'
                     restart_game()
                     game_state = 'playing'
@@ -648,15 +649,13 @@ while running:
                 elif medium.collidepoint(event.pos):
                     max_attempts = 5
                     max_number = 50
-                    secret_number = random.randint(1, max_number)
                     difficulty = 'medium'
                     restart_game()
                     game_state = 'playing'
 
                 elif hard.collidepoint(event.pos):
-                    max_attempts = 5
+                    max_attempts = 7
                     max_number = 100
-                    secret_number = random.randint(1, max_number)
                     difficulty = 'hard'
                     restart_game()
                     game_state = 'playing'
@@ -665,7 +664,6 @@ while running:
                     max_attempts = 10
                     max_number = 1000
                     difficulty = 'extreme'
-                    secret_number = random.randint(1, max_number)
                     restart_game()
                     game_state = 'playing'
 
@@ -713,7 +711,7 @@ while running:
                     game_state = 'menu'
 
                 elif impossible_mode.collidepoint(event.pos):
-                    max_attempts = 10
+                    max_attempts = 15
                     max_number = 1000000
                     difficulty = 'impossible'
                     restart_game()
