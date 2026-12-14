@@ -67,9 +67,21 @@ secret_menu_unlocked = False
 secret_menu = pygame.Rect(580, 470, 180, 70)
 
 # Create hidden menu buttons
-impossible_mode = pygame.Rect(250, 190, 300, 70)
-statistics = pygame.Rect(250, 280, 300, 70)
-credits = pygame.Rect(250, 370, 300, 70)
+impossible_mode = pygame.Rect(250, 160, 300, 65)
+custom_mode = pygame.Rect(250, 245, 300, 65)
+statistics = pygame.Rect(250, 330, 300, 65)
+credits = pygame.Rect(250, 415, 300, 65)
+
+# Create custom mode buttons
+custom_number = '100'
+custom_attempts = '7'
+active_input = 'number'
+custom_feedback = ''
+
+# Create custom mode buttons
+number_box = pygame.Rect(250, 190, 300, 60)
+attempts_box = pygame.Rect(250, 310, 300, 60)
+start_button = pygame.Rect(250, 430, 300, 60)
 
 # Create achievement popup
 popup = pygame.Rect(0, 0, 500, 300)
@@ -274,6 +286,30 @@ def restart_game():
     user_input = ''
     ding.stop()
 
+# Create function to start custom game
+def start_custom_game():
+    global max_number, max_attempts, difficulty, game_state, custom_feedback
+
+    if not custom_number or not custom_attempts:
+        custom_feedback = 'Please complete both fields.'
+        return
+
+    if not 2 <= int(custom_number) <= 1000000:
+        custom_feedback = 'Maximum number must be between 2 and 1,000,000.'
+        return
+
+    if not 1 <= int(custom_attempts) <= 15:
+        custom_feedback = 'Maximum attempts must be between 1 and 15.'
+        return
+
+    max_number = int(custom_number)
+    max_attempts = int(custom_attempts)
+    difficulty = 'custom'
+    custom_feedback = ''
+
+    restart_game()
+    game_state = 'playing'
+
 # Create return to menu function
 def return_to_menu():
     global game_state
@@ -281,7 +317,9 @@ def return_to_menu():
     if difficulty in streaks and not game_over and attempts > 0:
         streaks[difficulty]['win_streak'] = 0
 
-    if difficulty == 'impossible':
+    if difficulty == 'custom':
+        game_state = 'custom'
+    elif difficulty == 'impossible':
         game_state = 'hidden'
     else:
         game_state = 'menu'
@@ -450,7 +488,7 @@ while running:
             if main_menu.collidepoint(mouse_position):
                 main_menu_color = (148, 163, 184)
             pygame.draw.rect(screen, main_menu_color, main_menu, border_radius=10)
-            menu_label = 'Back' if difficulty == 'impossible' else 'Main Menu'
+            menu_label = 'Back' if difficulty in ('impossible', 'custom') else 'Main Menu'
             menu_text = font2.render(menu_label, True, (22, 40, 56))
             menu_rect = menu_text.get_rect(center=main_menu.center)
             screen.blit(menu_text, menu_rect)
@@ -483,6 +521,7 @@ while running:
 
         # Create hidden menu buttons
         hidden_buttons = [
+            (custom_mode, 'Custom Mode'),
             (impossible_mode, 'Impossible Mode'),
             (statistics, 'Statistics'),
             (credits, 'Developer Credits')
@@ -511,6 +550,56 @@ while running:
         menu_text = font2.render('Main Menu', True, (22, 40, 56))
         menu_rect = menu_text.get_rect(center=main_menu.center)
         screen.blit(menu_text, menu_rect)
+
+    # Create custom mode state
+    elif game_state == 'custom':
+
+        # Create title
+        custom_title = font.render('Custom Mode', True, (212, 175, 55))
+        screen.blit(custom_title, custom_title.get_rect(center=(400, 80)))
+
+        # Create input fields
+        custom_fields = [
+            (number_box, 'Maximum Number', custom_number, 'number'),
+            (attempts_box, 'Maximum Attempts', custom_attempts, 'attempts')
+        ]
+
+        for rect, label, value, field in custom_fields:
+            label_text = font2.render(label, True, (255, 255, 255))
+            screen.blit(label_text, label_text.get_rect(
+                center=(rect.centerx, rect.top - 20)))
+
+            color = (100, 116, 139)
+
+            if active_input == field:
+                color = (212, 175, 55)
+
+            pygame.draw.rect(screen, color, rect, 2, border_radius=10)
+
+            value_text = font.render(value, True, (255, 255, 255))
+            screen.blit(value_text, value_text.get_rect(center=rect.center))
+
+        # Create start button
+        start_color = (212, 175, 55)
+
+        if start_button.collidepoint(mouse_position):
+            start_color = (245, 215, 110)
+
+        pygame.draw.rect(screen, start_color, start_button, border_radius=10)
+
+        start_text = font2.render('Start Game', True, (22, 40, 56))
+        screen.blit(start_text, start_text.get_rect(center=start_button.center))
+
+        # Create back button
+        back_color = (100, 116, 139)
+
+        if main_menu.collidepoint(mouse_position):
+            back_color = (148, 163, 184)
+
+        pygame.draw.rect(screen, back_color, main_menu, border_radius=10)
+
+        back_text = font2.render('Back', True, (22, 40, 56))
+        screen.blit(back_text, back_text.get_rect(center=main_menu.center))
 
     # Create statistics state
     elif game_state == 'statistics':
@@ -545,18 +634,18 @@ while running:
             screen.blit(name_text, name_text.get_rect(midleft=(175, stats_box.centery)))
             screen.blit(value_text, value_text.get_rect(midright=(625, stats_box.centery)))
 
-            # Create reset statistics button
-            reset_color = (248, 113, 113)
+        # Create reset statistics button
+        reset_color = (248, 113, 113)
 
-            if reset_stats_button.collidepoint(mouse_position):
-                reset_color = (252, 165, 165)
+        if reset_stats_button.collidepoint(mouse_position):
+            reset_color = (252, 165, 165)
 
-            pygame.draw.rect(screen, reset_color, reset_stats_button,
-                             border_radius=10)
+        pygame.draw.rect(screen, reset_color, reset_stats_button,
+                         border_radius=10)
 
-            reset_text = font2.render('Reset Statistics', True, (22, 40, 56))
-            reset_rect = reset_text.get_rect(center=reset_stats_button.center)
-            screen.blit(reset_text, reset_rect)
+        reset_text = font2.render('Reset Statistics', True, (22, 40, 56))
+        reset_rect = reset_text.get_rect(center=reset_stats_button.center)
+        screen.blit(reset_text, reset_rect)
 
         back_color = (100, 116, 139)
 
@@ -710,6 +799,9 @@ while running:
                 if main_menu.collidepoint(event.pos):
                     game_state = 'menu'
 
+                elif custom_mode.collidepoint(event.pos):
+                    game_state = 'custom'
+
                 elif impossible_mode.collidepoint(event.pos):
                     max_attempts = 15
                     max_number = 1000000
@@ -728,6 +820,48 @@ while running:
                 pygame.mixer.music.load('assets/music.mp3')
                 pygame.mixer.music.set_volume(0 if music_muted else 0.3)
                 pygame.mixer.music.play(-1)
+
+        # Handle custom mode events
+        elif game_state == 'custom':
+
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if number_box.collidepoint(event.pos):
+                    active_input = 'number'
+
+                elif attempts_box.collidepoint(event.pos):
+                    active_input = 'attempts'
+
+                elif start_button.collidepoint(event.pos):
+                    start_custom_game()
+
+                elif main_menu.collidepoint(event.pos):
+                    custom_feedback = ''
+                    game_state = 'hidden'
+
+            elif event.type == pygame.KEYDOWN:
+
+                if event.key == pygame.K_ESCAPE:
+                    custom_feedback = ''
+                    game_state = 'hidden'
+
+                elif event.key == pygame.K_RETURN:
+                    start_custom_game()
+
+                elif event.key == pygame.K_TAB:
+                    active_input = 'attempts' if active_input == 'number' else 'number'
+
+                elif event.key == pygame.K_BACKSPACE:
+                    if active_input == 'number':
+                        custom_number = custom_number[:-1]
+                    else:
+                        custom_attempts = custom_attempts[:-1]
+
+                elif event.unicode.isdecimal():
+                    if active_input == 'number' and len(custom_number) < 7:
+                        custom_number += event.unicode
+
+                    elif active_input == 'attempts' and len(custom_attempts) < 2:
+                        custom_attempts += event.unicode
 
         # Handle statistics events
         elif game_state in ('statistics', 'credits'):
